@@ -1,0 +1,403 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Hardened Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Master Gate parent ownership check (used only on single-doc create/update/delete, never on list)
+    function ownsParentUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: MotherRecord
+    function isValidMotherRecord(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'patientNumId', 'name', 'age', 'weeks', 'village', 'phone',
+          'bp', 'weight', 'hb', 'heart', 'presentation', 'ega', 'placenta', 'fluid',
+          'dangerSigns', 'remarks', 'scanned', 'lastScanTime', 'doctorStatus',
+          'doctorNotes', 'timeline', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'patientNumId', 'name', 'age', 'weeks', 'village', 'phone',
+          'bp', 'weight', 'hb', 'heart', 'presentation', 'ega', 'placenta', 'fluid',
+          'dangerSigns', 'remarks', 'scanned', 'lastScanTime', 'doctorStatus',
+          'doctorNotes', 'timeline', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.patientNumId is number &&
+        data.patientNumId >= 1 &&
+        data.name is string &&
+        data.name.size() >= 1 &&
+        data.name.size() <= 120 &&
+        data.age is number &&
+        data.age >= 14 &&
+        data.age <= 55 &&
+        data.weeks is number &&
+        data.weeks >= 4 &&
+        data.weeks <= 44 &&
+        data.village is string &&
+        data.village.size() >= 1 &&
+        data.village.size() <= 120 &&
+        data.phone is string &&
+        data.phone.size() <= 30 &&
+        data.bp is string &&
+        data.bp.size() <= 30 &&
+        data.weight is string &&
+        data.weight.size() <= 20 &&
+        data.hb is string &&
+        data.hb.size() <= 20 &&
+        data.heart is number &&
+        data.heart >= 50 &&
+        data.heart <= 240 &&
+        data.presentation is string &&
+        data.presentation in ['Cephalic', 'Breech', 'Transverse'] &&
+        data.ega is string &&
+        data.ega.size() <= 30 &&
+        data.placenta is string &&
+        data.placenta in ['Anterior', 'Posterior', 'Low-lying'] &&
+        data.fluid is string &&
+        data.fluid in ['Normal', 'Low', 'High'] &&
+        data.dangerSigns is list &&
+        data.dangerSigns.size() <= 12 &&
+        (data.dangerSigns.size() == 0 || data.dangerSigns[0] is string) &&
+        data.remarks is string &&
+        data.remarks.size() <= 4000 &&
+        data.scanned is bool &&
+        data.lastScanTime is string &&
+        data.lastScanTime.size() <= 60 &&
+        data.doctorStatus is string &&
+        data.doctorStatus in ['Pending', 'Reviewed', 'Referred', 'Urgent'] &&
+        data.doctorNotes is string &&
+        data.doctorNotes.size() <= 2000 &&
+        data.timeline is list &&
+        data.timeline.size() <= 20 &&
+        (data.timeline.size() == 0 || data.timeline[0] is map) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ClinicSettings
+    function isValidClinicSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'facilityName', 'workerName', 'emergencyNumber',
+          'defaultVoiceLang', 'speechRate', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'facilityName', 'workerName', 'emergencyNumber',
+          'defaultVoiceLang', 'speechRate', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.facilityName is string &&
+        data.facilityName.size() >= 1 &&
+        data.facilityName.size() <= 140 &&
+        data.workerName is string &&
+        data.workerName.size() >= 1 &&
+        data.workerName.size() <= 120 &&
+        data.emergencyNumber is string &&
+        data.emergencyNumber.size() >= 1 &&
+        data.emergencyNumber.size() <= 30 &&
+        data.defaultVoiceLang is string &&
+        data.defaultVoiceLang in ['as-IN', 'hi-IN', 'en-IN'] &&
+        data.speechRate is number &&
+        data.speechRate >= 0.5 &&
+        data.speechRate <= 2.0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: DoctorAppointment
+    function isValidAppointment(data, userId, appointmentId) {
+      return data.keys().hasAll([
+          'ownerId', 'appointmentId', 'tokenCode', 'patientNumId', 'patientName',
+          'patientPhone', 'patientVillage', 'patientWeeks', 'doctorId', 'doctorName',
+          'hospital', 'date', 'timeSlot', 'reason', 'notes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'appointmentId', 'tokenCode', 'patientNumId', 'patientName',
+          'patientPhone', 'patientVillage', 'patientWeeks', 'doctorId', 'doctorName',
+          'hospital', 'date', 'timeSlot', 'reason', 'notes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId is string &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.appointmentId is string &&
+        data.appointmentId == appointmentId &&
+        data.appointmentId.size() >= 1 &&
+        data.appointmentId.size() <= 64 &&
+        data.appointmentId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.tokenCode is string &&
+        data.tokenCode.size() >= 1 &&
+        data.tokenCode.size() <= 24 &&
+        data.patientNumId is number &&
+        data.patientNumId >= 1 &&
+        data.patientName is string &&
+        data.patientName.size() >= 1 &&
+        data.patientName.size() <= 120 &&
+        data.patientPhone is string &&
+        data.patientPhone.size() <= 30 &&
+        data.patientVillage is string &&
+        data.patientVillage.size() >= 1 &&
+        data.patientVillage.size() <= 120 &&
+        data.patientWeeks is number &&
+        data.patientWeeks >= 4 &&
+        data.patientWeeks <= 44 &&
+        data.doctorId is string &&
+        data.doctorId.size() >= 1 &&
+        data.doctorId.size() <= 64 &&
+        data.doctorId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.doctorName is string &&
+        data.doctorName.size() >= 1 &&
+        data.doctorName.size() <= 120 &&
+        data.hospital is string &&
+        data.hospital.size() >= 1 &&
+        data.hospital.size() <= 160 &&
+        data.date is string &&
+        data.date.size() >= 4 &&
+        data.date.size() <= 20 &&
+        data.timeSlot is string &&
+        data.timeSlot.size() >= 3 &&
+        data.timeSlot.size() <= 30 &&
+        data.reason is string &&
+        data.reason.size() >= 1 &&
+        data.reason.size() <= 160 &&
+        data.notes is string &&
+        data.notes.size() <= 600 &&
+        data.status is string &&
+        data.status in ['Confirmed', 'Completed', 'Cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // Root User Profile Collection
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+      allow list: if false;
+
+      allow create: if isVerified() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        isOwner(userId) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+
+      allow delete: if isVerified() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        existing().ownerId == request.auth.uid;
+
+      // Subcollection: Private Maternal Records (PII-isolated to owner)
+      match /patients/{patientId} {
+        allow get: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(patientId) &&
+          existing().ownerId == request.auth.uid;
+
+        allow list: if isOwner(userId) &&
+          existing().ownerId == request.auth.uid;
+
+        allow create: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(patientId) &&
+          isValidMotherRecord(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          ownsParentUser(userId);
+
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(patientId) &&
+          isValidMotherRecord(incoming(), userId) &&
+          isOwner(userId) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().patientNumId == existing().patientNumId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          ownsParentUser(userId) &&
+          (
+            // Action 1: Clinical & Probe Update by ASHA / ANM
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'age', 'weeks', 'village', 'phone', 'bp', 'weight', 'hb',
+              'heart', 'presentation', 'ega', 'placenta', 'fluid', 'dangerSigns',
+              'remarks', 'scanned', 'lastScanTime', 'doctorStatus', 'timeline', 'updatedAt'
+            ]) ||
+            // Action 2: Doctor Tele-Review & Referral Update
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'doctorStatus', 'doctorNotes', 'timeline', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(patientId) &&
+          existing().ownerId == request.auth.uid &&
+          ownsParentUser(userId);
+      }
+
+      // Subcollection: Clinic & Voice Settings
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(settingId) &&
+          existing().ownerId == request.auth.uid;
+
+        allow list: if isOwner(userId) &&
+          existing().ownerId == request.auth.uid;
+
+        allow create: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(settingId) &&
+          isValidClinicSettings(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          ownsParentUser(userId);
+
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(settingId) &&
+          isValidClinicSettings(incoming(), userId) &&
+          isOwner(userId) &&
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          ownsParentUser(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'facilityName', 'workerName', 'emergencyNumber',
+            'defaultVoiceLang', 'speechRate', 'updatedAt'
+          ]);
+
+        allow delete: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(settingId) &&
+          existing().ownerId == request.auth.uid &&
+          ownsParentUser(userId);
+      }
+
+      // Subcollection: Advance Doctor Appointments (PII-isolated to owner)
+      match /appointments/{appointmentId} {
+        allow get: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(appointmentId) &&
+          existing().ownerId == request.auth.uid;
+
+        allow list: if isOwner(userId) &&
+          existing().ownerId == request.auth.uid;
+
+        allow create: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(appointmentId) &&
+          isValidAppointment(incoming(), userId, appointmentId) &&
+          incoming().status == 'Confirmed' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          ownsParentUser(userId);
+
+        allow update: if isVerified() &&
+          isValidId(userId) &&
+          isValidId(appointmentId) &&
+          isValidAppointment(incoming(), userId, appointmentId) &&
+          isOwner(userId) &&
+          existing().ownerId == request.auth.uid &&
+          existing().status == 'Confirmed' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().appointmentId == existing().appointmentId &&
+          incoming().tokenCode == existing().tokenCode &&
+          incoming().patientNumId == existing().patientNumId &&
+          incoming().doctorId == existing().doctorId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          ownsParentUser(userId) &&
+          (
+            // Action 1: Reschedule or edit notes on a Confirmed booking
+            (
+              incoming().status == 'Confirmed' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'date', 'timeSlot', 'reason', 'notes', 'updatedAt'
+              ])
+            ) ||
+            // Action 2: Transition Confirmed booking to terminal Completed or Cancelled state
+            (
+              incoming().status in ['Completed', 'Cancelled'] &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(appointmentId) &&
+          existing().ownerId == request.auth.uid &&
+          ownsParentUser(userId);
+      }
+    }
+  }
+}

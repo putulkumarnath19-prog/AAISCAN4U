@@ -1,0 +1,388 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated maternal care worker or family account root owning private clinic records.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name of the signed-in user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": ["ownerId", "displayName", "createdAt", "updatedAt"]
+    },
+    "MotherRecord": {
+      "title": "MotherRecord",
+      "description": "Private antenatal maternal screening record, clinical vitals, voice notes, and tele-review history.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owning authenticated worker."
+        },
+        "patientNumId": {
+          "type": "number",
+          "description": "Stable numeric client identifier."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Mother full name."
+        },
+        "age": {
+          "type": "number",
+          "description": "Mother age in years."
+        },
+        "weeks": {
+          "type": "number",
+          "description": "Gestational age in weeks."
+        },
+        "village": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Village or locality in Assam."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Family contact phone number (PII, owner-restricted)."
+        },
+        "bp": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Blood pressure reading in mmHg."
+        },
+        "weight": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Weight in kg."
+        },
+        "hb": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Hemoglobin in g/dL."
+        },
+        "heart": {
+          "type": "number",
+          "description": "Fetal heart rate in bpm."
+        },
+        "presentation": {
+          "type": "string",
+          "enum": ["Cephalic", "Breech", "Transverse"],
+          "description": "Fetal presentation."
+        },
+        "ega": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Estimated gestational age string."
+        },
+        "placenta": {
+          "type": "string",
+          "enum": ["Anterior", "Posterior", "Low-lying"],
+          "description": "Placenta position."
+        },
+        "fluid": {
+          "type": "string",
+          "enum": ["Normal", "Low", "High"],
+          "description": "Amniotic fluid assessment."
+        },
+        "dangerSigns": {
+          "type": "array",
+          "description": "Bounded list of marked maternal danger signs (max 12)."
+        },
+        "remarks": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Clinical and voice-transcribed symptom notes."
+        },
+        "scanned": {
+          "type": "boolean",
+          "description": "Whether guided probe sweep was completed."
+        },
+        "lastScanTime": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Formatted timestamp of last guided scan."
+        },
+        "doctorStatus": {
+          "type": "string",
+          "enum": ["Pending", "Reviewed", "Referred", "Urgent"],
+          "description": "Tele-review status."
+        },
+        "doctorNotes": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Medical officer instructions or referral notes."
+        },
+        "timeline": {
+          "type": "array",
+          "description": "Bounded recent visit history entries (max 20)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "patientNumId",
+        "name",
+        "age",
+        "weeks",
+        "village",
+        "phone",
+        "bp",
+        "weight",
+        "hb",
+        "heart",
+        "presentation",
+        "ega",
+        "placenta",
+        "fluid",
+        "dangerSigns",
+        "remarks",
+        "scanned",
+        "lastScanTime",
+        "doctorStatus",
+        "doctorNotes",
+        "timeline",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClinicSettings": {
+      "title": "ClinicSettings",
+      "description": "Private facility configuration, ASHA/ANM worker name, and language preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owning authenticated worker."
+        },
+        "facilityName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Health & Wellness Centre name."
+        },
+        "workerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "ASHA / ANM worker name."
+        },
+        "emergencyNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30,
+          "description": "Emergency ambulance number."
+        },
+        "defaultVoiceLang": {
+          "type": "string",
+          "enum": ["as-IN", "hi-IN", "en-IN"],
+          "description": "Active Assamese, Hindi, or English language code."
+        },
+        "speechRate": {
+          "type": "number",
+          "description": "Speech synthesis rate multiplier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "facilityName",
+        "workerName",
+        "emergencyNumber",
+        "defaultVoiceLang",
+        "speechRate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DoctorAppointment": {
+      "title": "DoctorAppointment",
+      "description": "Advance antenatal appointment booked by a mother or ASHA worker with an assigned Assam OB-GYN doctor.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owning authenticated user."
+        },
+        "appointmentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique appointment document identifier."
+        },
+        "tokenCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Clinic token slip number (e.g., AAI-204)."
+        },
+        "patientNumId": {
+          "type": "number",
+          "description": "Linked mother numeric record ID."
+        },
+        "patientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Mother full name."
+        },
+        "patientPhone": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Mother family phone number (PII, owner-restricted)."
+        },
+        "patientVillage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Mother village or locality."
+        },
+        "patientWeeks": {
+          "type": "number",
+          "description": "Mother gestational age in weeks."
+        },
+        "doctorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Assigned doctor profile ID."
+        },
+        "doctorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Assigned doctor full name."
+        },
+        "hospital": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Assigned hospital or FRU name."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "description": "Scheduled appointment date (YYYY-MM-DD)."
+        },
+        "timeSlot": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 30,
+          "description": "Selected OPD time slot."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Primary visit purpose."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Optional maternal note or scan context."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Confirmed", "Completed", "Cancelled"],
+          "description": "Booking lifecycle status (Completed and Cancelled are terminal)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "appointmentId",
+        "tokenCode",
+        "patientNumId",
+        "patientName",
+        "patientPhone",
+        "patientVillage",
+        "patientWeeks",
+        "doctorId",
+        "doctorName",
+        "hospital",
+        "date",
+        "timeSlot",
+        "reason",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Root user profile document anchoring ownership of private maternal care subcollections."
+    },
+    "/users/{userId}/patients/{patientId}": {
+      "schema": { "$ref": "#/entities/MotherRecord" },
+      "description": "Owner-isolated antenatal maternal records containing patient PII and clinical triage data."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/ClinicSettings" },
+      "description": "Owner-isolated clinic configuration and Assamese/Hindi/English voice preferences."
+    },
+    "/users/{userId}/appointments/{appointmentId}": {
+      "schema": { "$ref": "#/entities/DoctorAppointment" },
+      "description": "Owner-isolated advance doctor appointments booked for mothers with assigned Assam OB-GYN specialists."
+    }
+  }
+}

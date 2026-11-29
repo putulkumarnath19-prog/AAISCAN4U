@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #172a28;
+  --ink-soft: #445956;
+  --muga-canvas: #faf6ee;
+  --muga-card: #fffdf9;
+  --muga-warm: #f4ece0;
+  --gamosa-red: #a82436;
+  --gamosa-red-soft: #fdf2f3;
+  --muga-gold: #b6842c;
+  --muga-gold-soft: #fbf4e4;
+  --brahmaputra-teal: #0f6b63;
+  --brahmaputra-teal-soft: #ebf7f5;
+  --border-loom: #e5dccd;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Bengali', 'Noto Sans Devanagari', system-ui, sans-serif;
+    line-height: 1.55;
+    background-color: var(--muga-canvas);
+    background-image:
+      radial-gradient(circle at 12% 0%, rgba(182, 132, 44, 0.08), transparent 36%),
+      radial-gradient(circle at 88% 4%, rgba(168, 36, 54, 0.06), transparent 34%);
+    color: var(--ink);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-serif-display {
+    font-family: 'Fraunces', 'Noto Sans Bengali', 'Noto Sans Devanagari', Georgia, serif;
+  }
+
+  .font-mono-vitals {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  input:focus,
+  textarea:focus,
+  select:focus {
+    outline: 3px solid rgba(15, 107, 99, 0.16);
+    border-color: var(--brahmaputra-teal);
+  }
+}
+
+/* Subtle traditional Assamese Gamosa geometric motif divider */
+.gamosa-border-strip {
+  height: 6px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #a82436 0px,
+    #a82436 10px,
+    #fffdf9 10px,
+    #fffdf9 14px,
+    #b6842c 14px,
+    #b6842c 18px,
+    #fffdf9 18px,
+    #fffdf9 22px,
+    #a82436 22px,
+    #a82436 26px,
+    #fffdf9 26px,
+    #fffdf9 34px
+  );
+  opacity: 0.88;
+}
+
+@keyframes pulseMic {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(168, 36, 54, 0.42);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(168, 36, 54, 0);
+  }
+}
+
+.animate-pulse-mic {
+  animation: pulseMic 1.2s infinite;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

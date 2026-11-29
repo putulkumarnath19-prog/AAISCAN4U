@@ -1,0 +1,10 @@
+{
+  "name": "Remix Aai-Scan | Assam Maternal Care",
+  "description": "Rural maternal healthcare triage, guided ultrasound simulation, voice symptom intake, and Mother\u0027s Card companion for Assam ASHA/ANM workers.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
